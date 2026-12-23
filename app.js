@@ -288,9 +288,10 @@ const act = {
     const text = [`Mạt chược, ${game.hands.length} ván (đơn vị: nghìn đồng)`, ...game.names.map((s, i) => `${s}: ${sign(t[i])}`)].join('\n');
     toast(await copyText(text) ? 'Đã chép kết quả' : 'Trình duyệt không cho chép. Hãy chụp màn hình.');
   },
+  // Điền sẵn người của cuộc trước nếu có trong danh sách; tên ghi tay thì để trống, mỗi người chỉ một dòng
   setup() {
     const g = game || Store.list()[0];
-    if (g) setup = { n: g.names.length, names: [...g.names, '', ''].slice(0, 4), toi: num(g.rate.toi ?? 6000), hoa: num(g.rate.hoa), them: num(g.rate.them), error: '' };
+    if (g) setup = { n: g.names.length, names: [...g.names.map(s => inList(s) || ''), '', ''].slice(0, 4), toi: num(g.rate.toi ?? 6000), hoa: num(g.rate.hoa), them: num(g.rate.them), error: '' };
     page = 'setup'; scrollTo(0, 0);
   },
   change() { const id = cur; act.setup(); cur = null; Store.remove(id); },

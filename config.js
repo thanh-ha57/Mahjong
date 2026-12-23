@@ -3,7 +3,7 @@
 const KHO = 'https://mat-chuoc-price-calculator-default-rtdb.asia-southeast1.firebasedatabase.app';
 
 // Bản đang chạy. Khi đưa bản mới lên, tăng số này, số trong ban.json và ?v= trong index.html.
-const BAN = 12;
+const BAN = 13;
 // true là bản thử trong thư mục thu/: điểm và nhóm tách hẳn bản chính.
 const THU = false;
 const KHOA = THU ? 'thu-' : 'mc2-'; // tiền tố chỗ lưu trên máy

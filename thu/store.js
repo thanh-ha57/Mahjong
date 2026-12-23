@@ -105,7 +105,7 @@ const Store = (() => {
   function connect() {
     if (window.FB) return start();
     const s = document.createElement('script');
-    s.src = 'vendor/firebase.js?v=12';
+    s.src = 'vendor/firebase.js?v=13';
     s.onload = start;
     s.onerror = () => { s.remove(); setStatus('mat'); addEventListener('online', connect, { once: true }); };
     document.head.append(s);
