@@ -48,6 +48,8 @@ button{cursor:pointer;touch-action:manipulation}
 .bar p{font-size:15px;margin-bottom:8px}.bar strong{font-size:18px}
 .acts{display:flex;gap:8px}.acts .main{flex:1}
 
+.rate{margin:0;font-weight:600}.rate small{font-weight:400}.rate input{width:84px;flex:none;margin:0;text-align:center;font-weight:700}
+
 /* Kết quả */
 table{width:100%;border-collapse:collapse;font-size:17px}
 th{text-align:left;font-weight:400}td,thead th+th{text-align:right}

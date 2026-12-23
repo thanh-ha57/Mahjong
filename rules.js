@@ -11,7 +11,9 @@
   // h.loser = null nghĩa là tự bốc. Trả về tiền từng người, tổng luôn bằng 0.
   function score(h, n, rate) {
     const hoa = countHoa(h), he = factor(h);
-    const base = (hoa || 1) * rate.hoa * he; // tới 0 hoa: tính bằng giá 1 hoa
+    // Mỗi nhà trả (tiền tới + tiền hoa) × hệ số; tiền đánh ra / tự bốc cộng sau, không nhân.
+    // Cuộc chơi cũ không có rate.toi: giữ cách tính cũ để kết quả đã chốt không đổi.
+    const base = (rate.toi === undefined ? (hoa || 1) * rate.hoa : rate.toi + hoa * rate.hoa) * he;
     const delta = Array(n).fill(0);
     for (let i = 0; i < n; i++) {
       if (i === h.winner) continue;

@@ -1,17 +1,20 @@
 // Chạy: node rules.test.js
 const assert = require('assert'), R = require('./rules.js');
-const rate = { hoa: 3000, them: 3000 };
+const rate = { toi: 6000, hoa: 3000, them: 3000 };
 const d = (h, n = 4) => R.score({ winner: 0, loser: null, ...h }, n, rate).delta;
 const eq = (a, b) => assert.deepStrictEqual(a, b);
-// Ví dụ đã thống nhất: toàn đôi, 2 quân hoa, 2 bộ 3 chữ
-eq(d({ hoa: 2, chu3: 2, toandoi: true, loser: 1 }), [75000, -27000, -24000, -24000]);
-eq(d({ hoa: 2, chu3: 2, toandoi: true }), [81000, -27000, -27000, -27000]);
+// Ví dụ đã thống nhất: 0 hoa thắng 21, 1 hoa thắng 30, 2 hoa thắng 39
+eq(d({ loser: 1 }), [21000, -9000, -6000, -6000]);
+eq(d({ hoa: 1, loser: 1 }), [30000, -12000, -9000, -9000]);
+eq(d({ hoa: 2, loser: 1 }), [39000, -15000, -12000, -12000]);
+eq(d({}), [27000, -9000, -9000, -9000]);
+// Hệ số nhân cả tiền tới và hoa, tiền cộng thêm không nhân
+eq(d({ hoa: 1, toandoi: true, loser: 1 }), [57000, -21000, -18000, -18000]);
+eq(d({ thaptam: true }, 3), [66000, -33000, -33000]);
+// Cuộc chơi cũ giữ cách tính cũ
+eq(R.score({ winner: 0, loser: 1 }, 4, { hoa: 3000, them: 3000 }).delta, [12000, -6000, -3000, -3000]);
 // Từng loại bộ
 for (const [k, v] of [['hoa', 1], ['chu3', 1], ['chu4', 2], ['chu4up', 3], ['so4', 1], ['so4up', 2]]) eq(R.countHoa({ [k]: 1 }), v);
-// Tới 0 hoa
-eq(d({ loser: 2 }), [12000, -3000, -6000, -3000]);
-eq(d({ cungchat: true, loser: 1 }, 3), [15000, -9000, -6000]);
-eq(d({ thaptam: true, loser: 1 }), [48000, -18000, -15000, -15000]);
 // Hệ số
 eq([{}, { toandoi: 1 }, { cungchat: 1 }, { toandoi: 1, cungchat: 1 }, { thaptam: 1 }].map(R.factor), [1, 2, 2, 4, 5]);
 // Chốt tiền: ngẫu nhiên, luôn hết nợ và không quá n-1 lần chuyển
