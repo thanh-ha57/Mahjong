@@ -66,8 +66,8 @@ function viewTable() {
   const ready = draft && draft.loser !== undefined;
   const res = ready && R.score(draft, n, rate);
   const seat = (name, i) => {
-    const w = draft && draft.winner === i, l = ready && draft.loser === i, v = ready ? res.delta[i] : total[i];
-    return `<button class="seat p${i} ${w ? 'w' : l ? 'l' : ''}" data-a="seat" data-v="${i}"><b>${esc(name)}</b><span class="sum ${tone(v)}">${sign(v)}</span>${w || l ? `<span class="tag">${w ? 'tới' : 'đánh ra'}</span>` : ''}</button>`;
+    const w = draft && draft.winner === i, l = ready && draft.loser === i, c = ready && cungOf(draft).includes(i), v = ready ? res.delta[i] : total[i];
+    return `<button class="seat p${i} ${w ? 'w' : l ? 'l' : c ? 'c' : ''}" data-a="seat" data-v="${i}"><b>${esc(name)}</b><span class="sum ${tone(v)}">${sign(v)}</span>${w || l || c ? `<span class="tag">${w ? 'tới' : l ? 'đánh ra' : 'tới cùng'}</span>` : ''}</button>`;
   };
   const mid = !draft ? 'Ai tới?<br>Chạm vào tên'
     : !ready ? 'Ai đánh ra? <button data-a="self">Tự bốc</button>'
@@ -81,6 +81,8 @@ function viewTable() {
   ${ready ? viewForm(res) : draft ? '' : `<div class="end">${other}</div>`}`;
 }
 
+const cungOf = h => h.cung || [];
+
 function formula({ hoa, he }) {
   const { toi, hoa: gia } = game.rate, tienHoa = `${hoa} hoa × ${num(gia)}`;
   const s = toi === undefined ? (hoa ? tienHoa : `Tới 0 hoa: ${num(gia)}`) : `Tới ${num(toi)}${hoa ? ` + ${tienHoa}` : ''}`;
@@ -88,11 +90,14 @@ function formula({ hoa, he }) {
 }
 
 function viewForm(res) {
-  return `<h2>Kiểu tới</h2><div class="picks">${R.HE_SO.map(x => `<button class="pick" data-a="times" data-v="${x}" aria-pressed="${draft.he === x}">x${x}</button>`).join('')}</div>
+  const others = draft.loser === null ? [] : game.names.map((_, i) => i).filter(i => i !== draft.winner && i !== draft.loser);
+  const together = others.length ? `<h2>Có ai tới cùng không?</h2><div class="picks names">${others.map(i => `<button class="pick" data-a="cung" data-v="${i}" aria-pressed="${cungOf(draft).includes(i)}">${esc(game.names[i])}</button>`).join('')}</div>
+  <p class="note hint">Người tới cùng không ăn và không mất tiền. ${esc(game.names[draft.winner])} ăn tiền những người còn lại.</p>` : '';
+  return `${together}<h2>Kiểu tới</h2><div class="picks">${R.HE_SO.map(x => `<button class="pick" data-a="times" data-v="${x}" aria-pressed="${draft.he === x}">x${x}</button>`).join('')}</div>
   <p class="note hint">Bài thường thì không chọn. Chạm lần nữa để bỏ chọn.</p>
   <div class="row flowers"><h2 id="sohoa">Số hoa</h2><div class="step"><button data-a="dec" aria-label="Bớt 1 hoa" ${draft.hoa ? '' : 'disabled'}>−</button><output aria-labelledby="sohoa">${draft.hoa}</output><button data-a="inc" aria-label="Thêm 1 hoa">+</button></div></div>
   <div class="nums">${Array.from({ length: 10 }, (_, i) => `<button class="pick" data-a="hoa" data-v="${i}" aria-label="${i} hoa" aria-pressed="${draft.hoa === i}">${i}</button>`).join('')}</div>
-  <div class="bar"><div><p>${formula(res)} = <strong>${num(res.base)}</strong> mỗi nhà<br>${draft.loser === null ? `Tự bốc: mỗi nhà thêm ${num(game.rate.them)}` : `${esc(game.names[draft.loser])} đánh ra: thêm ${num(game.rate.them)}`}</p>
+  <div class="bar"><div><p>${formula(res)} = <strong>${num(res.base)}</strong> mỗi nhà${cungOf(draft).length ? ' không tới' : ''}<br>${draft.loser === null ? `Tự bốc: mỗi nhà thêm ${num(game.rate.them)}` : `${esc(game.names[draft.loser])} đánh ra: thêm ${num(game.rate.them)}`}</p>
   <div class="acts"><button class="plain" data-a="cancel">Hủy</button>${editing !== null ? '<button class="plain" data-a="del">Xóa ván</button>' : ''}<button class="main" data-a="save">${editing !== null ? 'Lưu ván' : 'Tính ván'}</button></div></div></div>`;
 }
 
@@ -104,7 +109,7 @@ function viewResult() {
   const { names, hands, rate } = game, k = hands.length, h = hands[k - 1];
   const last = R.score(h, names.length, rate).delta, total = R.totals(hands, names.length, rate);
   return `<h1>Kết quả ván ${k}</h1><p class="note">Đơn vị: nghìn đồng</p>${saveWarning()}
-  <p class="told">${esc(names[h.winner])} tới, ${h.loser === null ? 'tự bốc' : `${esc(names[h.loser])} đánh ra`}<span class="note">${describe(h)}</span></p>
+  <p class="told">${esc(names[h.winner])} tới, ${h.loser === null ? 'tự bốc' : `${esc(names[h.loser])} đánh ra`}<span class="note">${describe(h)}</span>${cungOf(h).length ? `<span class="note">${cungOf(h).map(i => esc(names[i])).join(' và ')} tới cùng, không ăn không mất</span>` : ''}</p>
   <table><thead><tr><th scope="col">Người chơi</th><th scope="col">Ván ${k}</th><th scope="col">Cộng dồn</th></tr></thead>
   <tbody>${names.map((s, i) => `<tr><th scope="row">${esc(s)}</th>${cell(last[i])}${cell(total[i])}</tr>`).join('')}</tbody>
   <tfoot><tr><th scope="row">Tổng ${names.length} người</th>${cell(sum(last))}${cell(sum(total))}</tr></tfoot></table>
@@ -158,11 +163,12 @@ const act = {
     v = +v;
     if (!draft) { draft = { winner: v, hoa: 0, he: 1 }; scrollTo(0, 0); }
     else if (draft.winner === v) { if (draft.loser === undefined) act.cancel(); }
-    else draft.loser = v;
+    else { draft.loser = v; draft.cung = cungOf(draft).filter(i => i !== v); }
   },
   self() { draft.loser = null; },
   // Khi sửa ván cũ, "Chọn lại" và "Hủy" đều bỏ thay đổi, ván cũ giữ nguyên
   cancel() { draft = null; editing = null; },
+  cung(v) { const c = cungOf(draft); draft.cung = c.includes(+v) ? c.filter(i => i !== +v) : [...c, +v]; },
   inc() { draft.hoa++; },
   dec() { if (draft.hoa) draft.hoa--; },
   hoa(v) { draft.hoa = +v; },

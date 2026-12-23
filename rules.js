@@ -1,6 +1,7 @@
 // Luật tính tiền của nhóm. Mọi con số về luật nằm trong file này.
 (function (root) {
-  // Một ván: { winner, loser, hoa: tổng số hoa, he: hệ số nhân 1, 2, 4 hoặc 5 }
+  // Một ván: { winner, loser, hoa: tổng số hoa, he: hệ số nhân 1, 2, 4 hoặc 5,
+  // cung: những người tới cùng ván, không ăn và không mất tiền (có thể không có) }
   const HE_SO = [2, 4, 5];
 
   // Ván nhập ở bản trước (từng bộ, từng kiểu tới): gộp về số hoa và hệ số, tiền không đổi
@@ -20,7 +21,7 @@
     const base = (rate.toi === undefined ? (hoa || 1) * rate.hoa : rate.toi + hoa * rate.hoa) * he;
     const delta = Array(n).fill(0);
     for (let i = 0; i < n; i++) {
-      if (i === h.winner) continue;
+      if (i === h.winner || (h.cung || []).includes(i)) continue;
       const pay = base + (h.loser === null || h.loser === i ? rate.them : 0);
       delta[i] -= pay;
       delta[h.winner] += pay;

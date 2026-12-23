@@ -25,6 +25,7 @@ button{cursor:pointer;touch-action:manipulation}
 .seat .sum{font-weight:750;font-size:17px;letter-spacing:-.02em}
 .seat .tag{font-size:14px;font-weight:600}
 .seat.w{background:var(--blue);color:#fff}.seat.l{background:var(--red);color:#fff}
+.seat.c{background:#d5e2f5}
 .seat.w .sum,.seat.l .sum{color:#fff}
 .p0{grid-area:3/2}.p1{grid-area:2/3}.p2{grid-area:1/2}.p3{grid-area:2/1}
 .three .p2{grid-area:2/1}.three .p0{grid-area:2/2;grid-row:3}.three .mid{grid-area:2/2}
@@ -50,7 +51,7 @@ button{cursor:pointer;touch-action:manipulation}
 
 .rate{margin:0;font-weight:600}.rate small{font-weight:400}.rate input{width:84px;flex:none;margin:0;text-align:center;font-weight:700}
 
-.picks .pick{font-size:22px;font-weight:750}.hint{margin-top:8px}
+.picks .pick{font-size:22px;font-weight:750}.hint{margin-top:8px}.picks.names{grid-template-columns:1fr 1fr}.names .pick{font-size:17px;min-height:50px;overflow:hidden;text-overflow:ellipsis}
 .flowers{border:0;margin-top:24px}.flowers h2{margin:0}.flowers output{width:60px;font-size:28px}
 .nums{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}.nums .pick{min-height:52px;font-size:20px}
 
