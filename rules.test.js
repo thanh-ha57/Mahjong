@@ -21,6 +21,10 @@ eq(R.score({ winner: 0, loser: 1, hoa: 0, he: 1 }, 4, { hoa: 3000, them: 3000 })
 // Ván nhập ở bản trước gộp đúng số hoa và hệ số
 eq(R.upgrade({ winner: 1, loser: null, hoa: 1, chu3: 1, chu4: 1, chu4up: 0, so4: 1, so4up: 1, toandoi: true, cungchat: true }), { winner: 1, loser: null, hoa: 7, he: 4 });
 eq(R.upgrade({ winner: 0, loser: 2, hoa: 0, thaptam: true }), { winner: 0, loser: 2, hoa: 0, he: 5 });
+// Thống kê theo người, gộp tên viết khác hoa thường
+const g1 = { names: ['Hà', 'Lâm', 'Ngân'], rate, hands: [{ winner: 0, loser: 1, hoa: 0, he: 1, cung: [2] }] };
+const g2 = { names: ['lâm', 'hà ', 'Ni'], rate, hands: [{ winner: 0, loser: null, hoa: 0, he: 1 }] };
+eq(R.people([g1, g2]).map(p => [p.name, p.tong, p.van, p.toi, p.danhra]), [['Lâm', 9000, 2, 1, 1], ['Hà', 0, 2, 1, 0], ['Ngân', 0, 1, 1, 0], ['Ni', -9000, 1, 0, 0]]);
 // Nhiều ván ngẫu nhiên: tổng luôn bằng 0
 for (let i = 0; i < 5000; i++) {
   const n = 3 + i % 2, r = m => Math.floor(Math.random() * m);

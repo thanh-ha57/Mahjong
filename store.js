@@ -1,8 +1,8 @@
 // Nơi giữ điểm. Không có nhóm: chỉ lưu trên máy. Có nhóm: lưu lên kho chung, máy giữ một bản sao
 // và danh sách thay đổi chưa gửi, nên mất mạng vẫn ghi được.
 const Store = (() => {
-  const K_RIENG = 'mc2-rieng', K_ID = 'mc2-nhom', kNhom = id => `mc2-nhom-${id}`;
-  const MA = /^[\w-]{22,40}$/;
+  const K_RIENG = `${KHOA}rieng`, K_ID = `${KHOA}nhom`, kNhom = id => `${KHOA}nhom-${id}`;
+  const MA = THU ? /^thu[\w-]{22,37}$/ : /^[\w-]{22,40}$/; // bản thử không vào được nhóm thật
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const S = { group: null, status: 'rieng', failed: false, onChange() {}, onRefused() {} };
   let raw = {}, pending = [], fb = null, db = null, seen = false, firstAnswer, answered;
@@ -23,16 +23,18 @@ const Store = (() => {
     const names = Object.values(g.names).map(String), n = names.length;
     if (n < 3 || n > 4) return null;
     const rate = {};
-    for (const k of ['toi', 'hoa', 'them']) if (g.rate[k] !== undefined) rate[k] = Number(g.rate[k]) || 0;
+    for (const k of ['toi', 'hoa', 'them', 'luat']) if (g.rate[k] !== undefined) rate[k] = Number(g.rate[k]) || 0;
     const seat = v => v >= 0 && v < n;
     const hands = Object.keys(g.hands || {}).sort().map(key => {
       const h = g.hands[key];
       return { key, winner: int(h.winner), loser: int(h.loser) < 0 ? null : int(h.loser), hoa: int(h.hoa), he: int(h.he) || 1, cung: Object.values(h.cung || {}).map(int).filter(seat) };
     }).filter(h => seat(h.winner) && (h.loser === null || seat(h.loser)));
-    return { id, names, rate, createdAt: int(g.createdAt), savedAt: int(g.savedAt || g.createdAt), hands };
+    return { id, names, rate, createdAt: int(g.createdAt), savedAt: int(g.savedAt || g.createdAt), hands, xong: int(g.rate.xong), xoa: int(g.rate.xoa) };
   }
-  S.get = unpack;
-  S.list = () => Object.keys(raw).map(unpack).filter(Boolean).sort((a, b) => b.savedAt - a.savedAt);
+  const all = () => Object.keys(raw).map(unpack).filter(Boolean).sort((a, b) => b.savedAt - a.savedAt);
+  S.get = id => { const g = unpack(id); return g && !g.xoa ? g : null; };
+  S.list = () => all().filter(g => !g.xoa);
+  S.trash = () => all().filter(g => g.xoa).sort((a, b) => b.xoa - a.xoa);
 
   function apply(op) {
     if (op.whole !== undefined) { if (op.whole) raw[op.id] = op.whole; else delete raw[op.id]; return; }
@@ -66,7 +68,11 @@ const Store = (() => {
     commit({ id, whole: { names, rate, createdAt: now, savedAt: now } });
     return id;
   };
-  S.saveHand = (id, key, hand) => commit({ id, values: { [`hands/${key}`]: hand && packHand(hand), savedAt: Date.now() } });
+  S.saveHand = (id, key, hand) => commit({ id, values: { [`hands/${key}`]: hand && packHand(hand), savedAt: Date.now(), ...(raw[id].rate.xong && hand && !raw[id].hands?.[key] ? { 'rate/xong': null } : {}) } });
+  // Dấu "đã xong" và "đã xóa" nằm chung chỗ với mức tiền (đều là số), nên không phải đổi quy tắc bảo mật của kho
+  const mark = (id, k, on) => commit({ id, values: { [`rate/${k}`]: on ? Date.now() : null } });
+  S.finish = (id, on) => mark(id, 'xong', on);
+  S.toTrash = (id, on) => mark(id, 'xoa', on);
   S.remove = id => { const old = raw[id]; commit({ id, whole: null }); return () => commit({ id, whole: old }); };
   S.waiting = () => pending.length;
 
@@ -82,7 +88,7 @@ const Store = (() => {
   S.link = () => `${location.origin}${location.pathname}#nhom=${S.group}`;
   S.createGroup = () => {
     persist();
-    join(Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''));
+    join((THU ? 'thu' : '') + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''));
     S.sendOwn();
   };
 
@@ -99,7 +105,7 @@ const Store = (() => {
   function connect() {
     if (window.FB) return start();
     const s = document.createElement('script');
-    s.src = 'vendor/firebase.js?v=9';
+    s.src = 'vendor/firebase.js?v=12';
     s.onload = start;
     s.onerror = () => { s.remove(); setStatus('mat'); addEventListener('online', connect, { once: true }); };
     document.head.append(s);
@@ -134,8 +140,16 @@ const Store = (() => {
     return cur;
   }
 
+  // Bản thử: lần đầu chép điểm của bản chính trên máy này sang, từ đó hai bên không dính nhau
+  function copyMain() {
+    const nhom = read('mc2-nhom'), out = { ...(read('mc2-rieng') || {}), ...((nhom && read(`mc2-nhom-${nhom}`)) || {}).raw };
+    for (const id in out) { out[id] = { ...out[id] }; delete out[id].sent; }
+    write(K_RIENG, out);
+    return null;
+  }
+
   S.start = () => {
-    const migrated = read(K_RIENG) ? null : migrate();
+    const migrated = read(K_RIENG) ? null : THU && read('mc2-rieng') ? copyMain() : migrate();
     raw = read(K_RIENG) || {};
     const inLink = (location.hash.match(/^#nhom=(.+)$/) || [])[1], saved = read(K_ID);
     const id = MA.test(inLink || '') ? inLink : saved;

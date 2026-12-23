@@ -30,20 +30,23 @@ function toast(msg, undo, ms = undo ? 7000 : 2500) {
 
 const describe = h => `${h.hoa} hoa${h.he > 1 ? `, nhân ${h.he}` : ''}`;
 
-// Tên từng chơi, người chơi nhiều ván nhất trước
-const known = () => R.people(Store.list()).sort((a, b) => b.van - a.van).slice(0, 12).map(p => p.name);
-const slotOf = name => setup.names.slice(0, setup.n).findIndex(s => R.same(s) === R.same(name));
-function viewNames() {
-  const names = known(); if (!names.length) return '';
-  return `<h2>Chọn người chơi</h2><div class="chips">${names.map(s => `<button class="chip" data-a="person" data-v="${esc(s)}" aria-pressed="${slotOf(s) >= 0}">${esc(s)}</button>`).join('')}</div>`;
+// Danh sách tên lấy từ TEN trong config.js. Tên ngoài danh sách thì ghi vào ô "Người chơi khác".
+const inList = name => TEN.find(s => R.same(s) === R.same(name));
+const isOther = i => !!(setup.other && setup.other[i]) || !!(setup.names[i].trim() && !inList(setup.names[i]));
+function viewPlayer(i) {
+  const mine = inList(setup.names[i]), other = isOther(i);
+  const taken = setup.names.slice(0, setup.n).filter((_, k) => k !== i).map(R.same);
+  return `<label>Người chơi ${i + 1}<select data-pick="${i}"><option value="" ${!mine && !other ? 'selected' : ''} disabled>Chọn tên</option>
+  ${TEN.map(s => `<option value="${esc(s)}" ${!other && s === mine ? 'selected' : ''} ${taken.includes(R.same(s)) ? 'disabled' : ''}>${esc(s)}</option>`).join('')}
+  <option value="*" ${other ? 'selected' : ''}>Người chơi khác: ghi tên</option></select></label>
+  ${other ? `<input class="typed" data-name="${i}" maxlength="16" autocomplete="off" placeholder="Ghi tên người chơi ${i + 1}" aria-label="Tên người chơi ${i + 1}" value="${esc(setup.names[i])}">` : ''}`;
 }
 
 function viewSetup() {
   const back = Store.group || Store.list().length || Store.trash().length;
   return `${back ? nav() : ''}<div class="setup"><h1>${back ? 'Cuộc chơi mới' : 'Tính tiền Mạt chược'}</h1>
   <div class="count" role="group" aria-label="Số người chơi">${[3, 4].map(n => `<button class="pick" data-a="count" data-v="${n}" aria-pressed="${setup.n === n}">${n} người</button>`).join('')}</div>
-  ${viewNames()}
-  ${setup.names.slice(0, setup.n).map((v, i) => `<label>Người chơi ${i + 1}<input data-name="${i}" maxlength="16" autocomplete="off" value="${esc(v)}"></label>`).join('')}
+  ${Array.from({ length: setup.n }, (_, i) => viewPlayer(i)).join('')}
   <h2>Mức tiền (nghìn đồng)</h2>
   ${[['toi', 'Tiền tới', 'Mỗi nhà trả người tới'], ['hoa', 'Mỗi hoa', 'Mỗi nhà trả thêm cho từng hoa'], ['them', 'Đánh ra hoặc tự bốc', 'Người đánh ra trả thêm. Tự bốc thì mỗi nhà trả thêm']].map(([k, label, hint]) => `<label class="row rate"><span>${label}<small>${hint}</small></span><input data-rate="${k}" inputmode="decimal" value="${esc(setup[k])}"></label>`).join('')}
   ${setup.error ? `<p class="error" role="alert">${esc(setup.error)}</p>` : ''}
@@ -229,17 +232,11 @@ async function copyText(text) {
 
 const act = {
   count(v) { setup.n = +v; },
-  person(name) {
-    setup.error = '';
-    const at = slotOf(name), free = setup.names.slice(0, setup.n).findIndex(s => !s.trim());
-    if (at >= 0) setup.names[at] = '';
-    else if (free >= 0) setup.names[free] = name;
-    else toast('Đã đủ người. Chạm một tên đang chọn để bỏ ra trước.', null, 4000);
-  },
   start() {
-    const names = setup.names.slice(0, setup.n).map((s, i) => s.trim() || `Người ${i + 1}`)
-      .map(s => known().find(k => R.same(k) === R.same(s)) || s); // "hà" và "Hà" là một người
+    const old = R.people(Store.list()).map(p => p.name); // "hà" và "Hà" là một người
+    const names = setup.names.slice(0, setup.n).map(s => s.trim()).map(s => inList(s) || old.find(k => R.same(k) === R.same(s)) || s);
     const rate = { toi: toDong(setup.toi), hoa: toDong(setup.hoa), them: toDong(setup.them), luat: R.LUAT };
+    if (names.some(s => !s)) { setup.error = `Chọn đủ ${setup.n} người chơi.`; return; }
     if (new Set(names.map(R.same)).size < names.length) { setup.error = 'Có hai người trùng tên. Hãy đổi một tên.'; return; }
     if (!Object.values(rate).every(v => v >= 0)) { setup.error = 'Nhập đủ ba mức tiền, ghi 0 nếu không có.'; return; }
     if (Math.max(...Object.values(rate)) >= 1e6) { setup.error = 'Đơn vị là nghìn đồng: nhập 3 nếu là 3.000 đồng.'; return; }
@@ -336,10 +333,20 @@ $.addEventListener('input', e => {
   if (rate) setup[rate] = e.target.value;
 });
 
-$.addEventListener('change', e => { if (e.target.type === 'color') { e.target.blur(); render(); } });
+$.addEventListener('change', e => {
+  const i = e.target.dataset.pick;
+  if (e.target.type === 'color') { e.target.blur(); render(); }
+  if (i === undefined) return;
+  const other = e.target.value === '*';
+  setup.other = { ...setup.other, [i]: other };
+  setup.names[i] = other ? '' : e.target.value;
+  setup.error = '';
+  e.target.blur(); render();
+  $.querySelector(other ? `[data-name="${i}"]` : `[data-pick="${i}"]`).focus({ preventScroll: true });
+});
 
-// Điểm mới từ người khác. Đang gõ tên thì không vẽ lại, tránh mất chữ.
-Store.onChange = () => { if (!$.contains(document.activeElement) || document.activeElement.tagName !== 'INPUT') render(); };
+// Điểm mới từ người khác. Đang gõ hay đang chọn tên thì không vẽ lại, tránh mất chữ.
+Store.onChange = () => { if (!$.contains(document.activeElement) || !/^(INPUT|SELECT)$/.test(document.activeElement.tagName)) render(); };
 // Hỏi xem đã có bản mới chưa: lúc mở trang, lúc quay lại trang và mỗi 10 phút
 async function checkNew() {
   try {

@@ -1,7 +1,7 @@
 // Giao diện của riêng từng máy. Mọi màu suy ra từ sắc độ của màu bàn, độ sáng cố định,
 // nên chọn màu nào chữ cũng đọc được.
 const Theme = (() => {
-  const KEY = 'mc2-giao-dien', dark = matchMedia('(prefers-color-scheme:dark)');
+  const KEY = `${KHOA}giao-dien`, dark = matchMedia('(prefers-color-scheme:dark)');
   const COLORS = { la: ['Xanh lá', '#1f6b5c'], tim: ['Tím', '#5b4a8a'], go: ['Nâu gỗ', '#7a4f2b'], than: ['Xám than', '#50565c'] };
   let t = { mode: 'auto', color: 'la' };
   try { t = { ...t, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* dùng mặc định */ }

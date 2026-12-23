@@ -8,7 +8,7 @@ main{max-width:540px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-i
 main.entering{padding-bottom:190px}
 h1{font-size:30px;line-height:1.1;font-weight:750;letter-spacing:-.02em}
 h2{font-size:20px;font-weight:700;margin:32px 0 10px}
-button,input{font:inherit;color:inherit}
+button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 .note{color:var(--soft);font-size:15px}
@@ -114,7 +114,9 @@ tfoot th,tfoot td{font-weight:750;border-top:2px solid var(--act);border-bottom:
 
 /* Mở bàn */
 label{display:block;font-weight:600;margin-top:14px}
-input{display:block;width:100%;min-height:50px;margin-top:4px;padding:0 12px;border:1.5px solid var(--act);border-radius:8px;background:var(--tile);font-size:17px;font-weight:400}
+input,select{display:block;width:100%;min-height:50px;margin-top:4px;padding:0 12px;border:1.5px solid var(--act);border-radius:8px;background:var(--tile);font-size:17px;font-weight:400}
+select{appearance:none;-webkit-appearance:none;padding-right:40px;background-image:linear-gradient(45deg,transparent 50%,var(--act) 50%),linear-gradient(-45deg,transparent 50%,var(--act) 50%);background-size:8px 8px;background-position:right 22px center,right 14px center;background-repeat:no-repeat}
+.typed{margin-top:8px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
 .count{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}.count .pick{min-height:50px}
 .setup .main{width:100%;margin-top:24px}

@@ -8,7 +8,8 @@ Trang ghi điểm và chia tiền Mạt chược cho bàn 3 hoặc 4 người.
 
 - `store.js`: nơi lưu điểm, trên máy hoặc trên kho chung của nhóm.
 - `theme.js`: chế độ sáng, tối và màu bàn, lưu riêng từng máy.
-- `config.js`: địa chỉ kho chung (Firebase Realtime Database).
+- `config.js`: địa chỉ kho chung (Firebase Realtime Database), danh sách tên người chơi (`TEN`) và số bản (`BAN`).
+- `ban.json`: số bản mới nhất, để trang tự báo có bản mới.
 - `database.rules.json`: quy tắc bảo mật, dán vào tab Rules của Realtime Database.
 - `vendor/firebase.js`: thư viện Firebase (app và database) đã đóng gói.
 

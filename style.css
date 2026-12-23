@@ -8,7 +8,7 @@ main{max-width:540px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-i
 main.entering{padding-bottom:190px}
 h1{font-size:30px;line-height:1.1;font-weight:750;letter-spacing:-.02em}
 h2{font-size:20px;font-weight:700;margin:32px 0 10px}
-button,input{font:inherit;color:inherit}
+button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 .note{color:var(--soft);font-size:15px}
@@ -30,6 +30,16 @@ button{cursor:pointer;touch-action:manipulation}
 .color[aria-pressed=true],.color[data-on=true]{font-weight:700}
 .color[aria-pressed=true] i,.color[data-on=true] input{box-shadow:0 0 0 3px var(--page),0 0 0 6px var(--act)}
 
+.trial{background:var(--cung);margin:-16px -16px 14px;padding:7px 16px;font-size:14px;text-align:center}
+.newer{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--on);color:#fff;border-radius:8px;padding:6px 6px 6px 14px;margin-bottom:16px;font-weight:600}
+.newer button{background:#fff;color:#1b2523;border:0;border-radius:6px;min-height:44px;padding:0 14px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{min-height:44px;padding:0 14px;border:1.5px solid var(--act);border-radius:22px;background:var(--tile);font-weight:600}
+.chip[aria-pressed=true]{background:var(--on);color:#fff}
+.live{background:var(--tile);border-left:5px solid var(--jade);border-radius:8px;padding:12px 14px;margin-bottom:10px}.live .acts{margin-top:10px}
+.links{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:14px}.links .plain{padding:0}
+.stats{font-size:15px}.stats td:nth-child(n+3){font-weight:400}
+
 /* Bàn chơi */
 .felt{background:var(--felt);border:9px solid var(--deep);border-radius:18px;padding:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:center;margin-top:14px}
 .seat{background:var(--tile);border:0;border-radius:9px;box-shadow:0 6px 0 var(--jade),0 8px 0 var(--under);min-height:80px;padding:8px 4px;width:100%;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:1px;transition:transform .12s;overflow:hidden}
@@ -47,7 +57,17 @@ button{cursor:pointer;touch-action:manipulation}
 .mid button{background:#fff;color:#1b2523;border:0;border-radius:8px;min-height:44px;padding:0 12px;font-weight:700;font-size:16px}
 .mid .again{background:none;color:#fff;text-decoration:underline;text-underline-offset:3px;font-weight:600}
 
+.strip{gap:7px;padding:8px 8px 14px;border-width:6px;border-radius:14px;margin-top:8px}
+.strip .seat{min-height:68px;padding:5px 2px;color:inherit}.strip .seat.w,.strip .seat.l{color:#fff}
+.strip .sum{font-size:16px}.strip .tag{font-size:13px}
+
 /* Nhập ván */
+.form-top,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.form-top h1{font-size:24px}.form-top .plain{padding-right:0}
+.form>.note{margin:8px 0 10px;font-size:14px}
+.line{margin-top:8px}.line h2{margin:0;font-size:18px;flex:none}
+.line .picks{flex:0 1 230px}.line .pick{min-height:46px;font-size:20px}.line output{font-size:24px}
+main.entering .form .nums .pick{min-height:46px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
 .row small{display:block;color:var(--soft);font-size:14px}
 .step{display:flex;align-items:center;flex:none}
@@ -94,7 +114,9 @@ tfoot th,tfoot td{font-weight:750;border-top:2px solid var(--act);border-bottom:
 
 /* Mở bàn */
 label{display:block;font-weight:600;margin-top:14px}
-input{display:block;width:100%;min-height:50px;margin-top:4px;padding:0 12px;border:1.5px solid var(--act);border-radius:8px;background:var(--tile);font-size:17px;font-weight:400}
+input,select{display:block;width:100%;min-height:50px;margin-top:4px;padding:0 12px;border:1.5px solid var(--act);border-radius:8px;background:var(--tile);font-size:17px;font-weight:400}
+select{appearance:none;-webkit-appearance:none;padding-right:40px;background-image:linear-gradient(45deg,transparent 50%,var(--act) 50%),linear-gradient(-45deg,transparent 50%,var(--act) 50%);background-size:8px 8px;background-position:right 22px center,right 14px center;background-repeat:no-repeat}
+.typed{margin-top:8px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
 .count{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}.count .pick{min-height:50px}
 .setup .main{width:100%;margin-top:24px}
