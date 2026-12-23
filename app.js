@@ -38,7 +38,7 @@ function viewSetup() {
   <h2>Mức tiền (nghìn đồng)</h2>
   ${[['toi', 'Tiền tới', 'Mỗi nhà trả người tới'], ['hoa', 'Mỗi hoa', 'Mỗi nhà trả thêm cho từng hoa'], ['them', 'Đánh ra hoặc tự bốc', 'Người đánh ra trả thêm. Tự bốc thì mỗi nhà trả thêm']].map(([k, label, hint]) => `<label class="row rate"><span>${label}<small>${hint}</small></span><input data-rate="${k}" inputmode="decimal" value="${esc(setup[k])}"></label>`).join('')}
   ${setup.error ? `<p class="error" role="alert">${esc(setup.error)}</p>` : ''}
-  <button class="main" data-a="start">Bắt đầu chơi</button></div>${back ? '' : viewGroup()}`;
+  <button class="main" data-a="start">Bắt đầu chơi</button></div>${back ? '' : viewGroup() + viewTheme()}`;
 }
 
 function syncText() {
@@ -64,6 +64,14 @@ function viewGroup() {
   ${n ? `<p class="note hint">Máy này có ${n} cuộc chơi riêng chưa đưa lên nhóm.</p><button class="plain" data-a="sendown" style="padding-left:0">Đưa lên nhóm</button>` : ''}`;
 }
 
+function viewTheme() {
+  const own = !Theme.COLORS[Theme.color];
+  return `<h2>Giao diện máy này</h2>
+  <div class="picks modes">${[['auto', 'Theo máy'], ['light', 'Sáng'], ['dark', 'Tối']].map(([k, s]) => `<button class="pick" data-a="mode" data-v="${k}" aria-pressed="${Theme.mode === k}">${s}</button>`).join('')}</div>
+  <div class="colors">${Object.entries(Theme.COLORS).map(([k, [s, c]]) => `<button class="color" data-a="color" data-v="${k}" aria-pressed="${Theme.color === k}"><i style="background:${c}"></i>${s}</button>`).join('')}
+  <label class="color" data-on="${own}"><input type="color" value="${own ? Theme.hex() : '#1f4f8a'}"${own ? '' : ' class="mix"'}>Tự chọn</label></div>`;
+}
+
 function viewHome() {
   const games = Store.list();
   const items = games.map(g => {
@@ -76,7 +84,7 @@ function viewHome() {
   ${Store.status === 'khoa' ? '<p class="error" role="alert">Kho chung từ chối kết nối. Kiểm tra phần Rules trong Firebase rồi tải lại trang.</p>' : ''}
   <button class="main wide" data-a="setup">Cuộc chơi mới</button>
   ${items ? `<ul class="list">${items}</ul>` : `<p class="note hint">${Store.status === 'noi' ? 'Đang lấy điểm của nhóm…' : 'Nhóm chưa có cuộc chơi nào.'}</p>`}
-  ${viewGroup()}`;
+  ${viewGroup()}${viewTheme()}`;
 }
 
 const saveWarning = () => Store.failed ? '<p class="error" role="alert">Trình duyệt này không lưu được điểm. Đừng đóng trang; hãy chép kết quả trước.</p>' : '';
@@ -242,6 +250,8 @@ const act = {
     asking = null;
     toast('Đã xóa cuộc chơi', Store.remove(id));
   },
+  mode(mode) { Theme.set({ mode }); },
+  color(color) { Theme.set({ color }); },
   group() { Store.createGroup(); page = 'home'; scrollTo(0, 0); },
   sendown() { Store.sendOwn(); },
   async share() {
@@ -261,10 +271,13 @@ $.addEventListener('click', e => {
   if (again && !again.disabled) again.focus({ preventScroll: true });
 });
 $.addEventListener('input', e => {
+  if (e.target.type === 'color') { Theme.set({ color: e.target.value }); return; }
   const { name, rate } = e.target.dataset;
   if (name !== undefined) setup.names[name] = e.target.value;
   if (rate) setup[rate] = e.target.value;
 });
+
+$.addEventListener('change', e => { if (e.target.type === 'color') { e.target.blur(); render(); } });
 
 // Điểm mới từ người khác. Đang gõ tên thì không vẽ lại, tránh mất chữ.
 Store.onChange = () => { if (!$.contains(document.activeElement) || document.activeElement.tagName !== 'INPUT') render(); };
