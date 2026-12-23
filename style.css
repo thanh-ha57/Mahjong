@@ -65,6 +65,7 @@ button{cursor:pointer;touch-action:manipulation}
 .form-top,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .form-top h1{font-size:24px}.form-top .plain{padding-right:0}
 .form>.note{margin:8px 0 10px;font-size:14px}
+.form>.ask{color:var(--red);font-weight:750;font-size:16px}
 .line{margin-top:8px}.line h2{margin:0;font-size:18px;flex:none}
 .line .picks{flex:0 1 230px}.line .pick{min-height:46px;font-size:20px}.line output{font-size:24px}
 main.entering .form .nums .pick{min-height:46px}

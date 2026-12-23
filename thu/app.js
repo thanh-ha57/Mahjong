@@ -167,7 +167,7 @@ function viewForm(res) {
   };
   return `<div class="form"><div class="form-top"><h1>${editing !== null ? `Sửa ván ${at(editing) + 1}` : `Ván ${hands.length + 1}`}</h1><button class="plain" data-a="again">Chọn lại người</button></div>
   <div class="felt strip" style="grid-template-columns:repeat(${names.length},minmax(0,1fr))">${names.map(tile).join('')}</div>
-  <p class="note">${self ? `${esc(names[draft.winner])} tự bốc.` : 'Có ai tới cùng thì chạm vào tên người đó.'}</p>
+  ${self ? `<p class="note">${esc(names[draft.winner])} tự bốc.</p>` : '<p class="note ask">Có ai tới cùng thì bấm vào tên người đó</p>'}
   <div class="line"><h2>Hệ số</h2><div class="picks">${R.HE_SO.map(x => `<button class="pick" data-a="times" data-v="${x}" aria-pressed="${draft.he === x}">x${x}</button>`).join('')}</div></div>
   <div class="line"><h2 id="sohoa">Số hoa</h2><div class="step"><button data-a="dec" aria-label="Bớt 1 hoa" ${draft.hoa ? '' : 'disabled'}>−</button><output aria-labelledby="sohoa">${draft.hoa}</output><button data-a="inc" aria-label="Thêm 1 hoa">+</button></div></div>
   <div class="nums">${Array.from({ length: 10 }, (_, i) => `<button class="pick" data-a="hoa" data-v="${i}" aria-label="${i} hoa" aria-pressed="${draft.hoa === i}">${i}</button>`).join('')}</div></div>
