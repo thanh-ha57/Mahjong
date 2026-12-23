@@ -114,14 +114,12 @@ function viewResult() {
 
 // Kết thúc: tổng của tất cả các ván
 function viewFinal() {
-  const { names, hands, rate } = game, n = names.length, total = R.totals(hands, n, rate), pays = R.settle(total);
+  const { names, hands, rate } = game, n = names.length, total = R.totals(hands, n, rate);
   const order = names.map((_, i) => i).sort((a, b) => total[b] - total[a]);
   return `<h1>Tổng kết ${hands.length} ván</h1><p class="note">Đơn vị: nghìn đồng</p>${saveWarning()}
   <table class="big"><thead><tr><th scope="col">Người chơi</th><th scope="col">Tổng điểm</th></tr></thead>
   <tbody>${order.map(i => `<tr><th scope="row">${esc(names[i])}</th>${cell(total[i])}</tr>`).join('')}</tbody>
   <tfoot><tr><th scope="row">Tổng ${n} người</th>${cell(sum(total))}</tr></tfoot></table>
-  <h2>Ai trả ai</h2>
-  ${pays.length ? `<ul class="list">${pays.map(p => `<li class="pay"><span>${esc(names[p.from])} trả ${esc(names[p.to])}</span><strong>${num(p.amount)}</strong></li>`).join('')}</ul>` : '<p class="note">Đang hòa, không ai phải trả ai.</p>'}
   <button class="plain" data-a="copy" style="padding-left:0">Chép kết quả</button>
   <h2>Điểm từng ván</h2><p class="note">Chạm vào số ván để sửa hoặc xóa.</p>
   <table class="grid"><thead><tr><th scope="col">Ván</th>${names.map(s => `<th scope="col">${esc(s)}</th>`).join('')}</tr></thead>
@@ -185,7 +183,7 @@ const act = {
   finish() { game.stage = 'final'; save(); scrollTo(0, 0); },
   async copy() {
     const t = R.totals(game.hands, game.names.length, game.rate);
-    const text = [`Mạt chược, ${game.hands.length} ván (đơn vị: nghìn đồng)`, ...game.names.map((s, i) => `${s}: ${sign(t[i])}`), '', 'Ai trả ai:', ...R.settle(t).map(p => `${game.names[p.from]} trả ${game.names[p.to]} ${num(p.amount)}`)].join('\n');
+    const text = [`Mạt chược, ${game.hands.length} ván (đơn vị: nghìn đồng)`, ...game.names.map((s, i) => `${s}: ${sign(t[i])}`)].join('\n');
     toast(await copyText(text) ? 'Đã chép kết quả' : 'Trình duyệt không cho chép. Hãy chụp màn hình.');
   },
   newgame() {

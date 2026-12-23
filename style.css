@@ -70,10 +70,9 @@ tfoot th,tfoot td{font-weight:750;border-top:2px solid var(--deep);border-bottom
 .grid .plain{min-width:44px;padding:0;text-align:left}
 .second{flex:1;background:#fff;border:1.5px solid var(--deep);border-radius:8px;min-height:52px;padding:0 10px;font-weight:700;font-size:17px}
 
-/* Ai trả ai, cuộc chơi trước */
+/* Các cuộc chơi trước */
 .list{list-style:none;padding:0}
 .list li{border-bottom:1px solid var(--line);padding:12px 0}
-.pay{display:flex;justify-content:space-between;gap:12px;font-size:17px}
 .hand-top{display:flex;justify-content:space-between;gap:10px;font-weight:650}
 .list .plain{padding:0 12px 0 0;margin-right:8px}
 .end{margin-top:28px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}

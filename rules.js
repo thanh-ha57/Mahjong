@@ -34,18 +34,6 @@
     return t;
   }
 
-  // Người thua nhiều nhất trả người thắng nhiều nhất, lặp tới khi hết nợ.
-  function settle(t) {
-    const b = t.slice(), out = [];
-    for (;;) {
-      const to = b.indexOf(Math.max(...b)), from = b.indexOf(Math.min(...b));
-      const amount = Math.min(b[to], -b[from]);
-      if (!(amount > 0)) return out;
-      b[to] -= amount; b[from] += amount;
-      out.push({ from, to, amount });
-    }
-  }
-
-  const api = { HE_SO, upgrade, score, totals, settle };
+  const api = { HE_SO, upgrade, score, totals };
   if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(this);

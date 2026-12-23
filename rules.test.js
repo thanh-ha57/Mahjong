@@ -17,12 +17,10 @@ eq(R.score({ winner: 0, loser: 1, hoa: 0, he: 1 }, 4, { hoa: 3000, them: 3000 })
 // Ván nhập ở bản trước gộp đúng số hoa và hệ số
 eq(R.upgrade({ winner: 1, loser: null, hoa: 1, chu3: 1, chu4: 1, chu4up: 0, so4: 1, so4up: 1, toandoi: true, cungchat: true }), { winner: 1, loser: null, hoa: 7, he: 4 });
 eq(R.upgrade({ winner: 0, loser: 2, hoa: 0, thaptam: true }), { winner: 0, loser: 2, hoa: 0, he: 5 });
-// Chốt tiền: ngẫu nhiên, luôn hết nợ và không quá n-1 lần chuyển
+// Nhiều ván ngẫu nhiên: tổng luôn bằng 0
 for (let i = 0; i < 5000; i++) {
   const n = 3 + i % 2, r = m => Math.floor(Math.random() * m);
   const hands = Array.from({ length: 1 + r(20) }, () => { const w = r(n), l = r(n); return { winner: w, loser: l === w ? null : l, hoa: r(12), he: [1, 2, 4, 5][r(4)] }; });
   const t = R.totals(hands, n, rate); assert.equal(t.reduce((a, b) => a + b), 0);
-  const p = R.settle(t); assert(p.length < n);
-  p.forEach(x => { t[x.from] += x.amount; t[x.to] -= x.amount; }); assert(t.every(x => x === 0));
 }
 console.log('Tất cả đều đúng');
