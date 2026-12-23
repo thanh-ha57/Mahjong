@@ -1,16 +1,20 @@
 // Luật tính tiền của nhóm. Mọi con số về luật nằm trong file này.
 (function (root) {
-  // Số hoa của mỗi loại
-  const HOA = { hoa: 1, chu3: 1, chu4: 2, chu4up: 3, so4: 1, so4up: 2 };
-  const SETS = ['chu3', 'chu4', 'chu4up', 'so4', 'so4up'];
+  // Một ván: { winner, loser, hoa: tổng số hoa, he: hệ số nhân 1, 2, 4 hoặc 5 }
+  const HE_SO = [2, 4, 5];
 
-  const countHoa = h => Object.keys(HOA).reduce((s, k) => s + (h[k] || 0) * HOA[k], 0);
-  const countSets = h => SETS.reduce((s, k) => s + (h[k] || 0), 0);
-  const factor = h => h.thaptam ? 5 : (h.toandoi ? 2 : 1) * (h.cungchat ? 2 : 1);
+  // Ván nhập ở bản trước (từng bộ, từng kiểu tới): gộp về số hoa và hệ số, tiền không đổi
+  function upgrade(h) {
+    if (!h || h.he) return h;
+    const cu = { hoa: 1, chu3: 1, chu4: 2, chu4up: 3, so4: 1, so4up: 2 };
+    const hoa = Object.keys(cu).reduce((s, k) => s + (h[k] || 0) * cu[k], 0);
+    const he = h.thaptam ? 5 : (h.toandoi ? 2 : 1) * (h.cungchat ? 2 : 1);
+    return { winner: h.winner, loser: h.loser, hoa, he };
+  }
 
   // h.loser = null nghĩa là tự bốc. Trả về tiền từng người, tổng luôn bằng 0.
   function score(h, n, rate) {
-    const hoa = countHoa(h), he = factor(h);
+    const { hoa, he } = h;
     // Mỗi nhà trả (tiền tới + tiền hoa) × hệ số; tiền đánh ra / tự bốc cộng sau, không nhân.
     // Cuộc chơi cũ không có rate.toi: giữ cách tính cũ để kết quả đã chốt không đổi.
     const base = (rate.toi === undefined ? (hoa || 1) * rate.hoa : rate.toi + hoa * rate.hoa) * he;
@@ -42,6 +46,6 @@
     }
   }
 
-  const api = { HOA, SETS, countHoa, countSets, factor, score, totals, settle };
+  const api = { HE_SO, upgrade, score, totals, settle };
   if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(this);

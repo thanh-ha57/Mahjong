@@ -50,6 +50,10 @@ button{cursor:pointer;touch-action:manipulation}
 
 .rate{margin:0;font-weight:600}.rate small{font-weight:400}.rate input{width:84px;flex:none;margin:0;text-align:center;font-weight:700}
 
+.picks .pick{font-size:22px;font-weight:750}.hint{margin-top:8px}
+.flowers{border:0;margin-top:24px}.flowers h2{margin:0}.flowers output{width:60px;font-size:28px}
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}.nums .pick{min-height:52px;font-size:20px}
+
 /* Kết quả */
 table{width:100%;border-collapse:collapse;font-size:17px}
 th{text-align:left;font-weight:400}td,thead th+th{text-align:right}

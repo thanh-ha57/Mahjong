@@ -1,12 +1,4 @@
 const R = Rules, KEY = 'mat-chuoc-v1', KEY_DRAFT = 'mat-chuoc-dang-nhap', KEY_OLD = 'mat-chuoc-ban-cu', $ = document.getElementById('app'), toastEl = document.getElementById('toast');
-const ROWS = [
-  ['hoa', 'Quân hoa', '1 hoa mỗi quân'],
-  ['chu3', 'Bộ 3 chữ', '1 hoa'],
-  ['chu4', 'Bộ 4 chữ, ngửa', '2 hoa'],
-  ['chu4up', 'Bộ 4 chữ, úp', '3 hoa'],
-  ['so4', 'Bộ 4 số, ngửa', '1 hoa'],
-  ['so4up', 'Bộ 4 số, úp', '2 hoa'],
-];
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // Tiền lưu bằng đồng, hiện và nhập bằng nghìn đồng
 const num = n => (Math.abs(n) / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 3 });
@@ -15,6 +7,8 @@ const sign = n => (n > 0 ? '+' : n < 0 ? '−' : '') + num(n);
 const tone = n => n > 0 ? 'win' : n < 0 ? 'lose' : '';
 
 let game = load(KEY), old = load(KEY_OLD) || [], { draft = null, editing = null } = (game && load(KEY_DRAFT)) || {};
+draft = R.upgrade(draft);
+for (const g of [game, ...old]) if (g) g.hands = g.hands.map(R.upgrade);
 let saveFailed = false, toastTimer;
 // Cuộc đang chơi dở chuyển sang luật có tiền tới; các cuộc đã cất giữ nguyên
 if (game && game.rate.toi === undefined && !game.reopened) { game.rate.toi = 6000; store(KEY, game); }
@@ -42,13 +36,7 @@ function toast(msg, undo) {
   toastTimer = setTimeout(() => { toastEl.className = ''; }, undo ? 7000 : 2500);
 }
 
-function describe(h) {
-  const parts = ROWS.filter(([k]) => h[k]).map(([k, label]) => `${h[k]} ${label.toLowerCase()}`);
-  if (h.thaptam) parts.push('thập tam');
-  if (h.toandoi) parts.push('toàn đôi');
-  if (h.cungchat) parts.push('cùng chất');
-  return parts.join(', ') || 'không có hoa';
-}
+const describe = h => `${h.hoa} hoa${h.he > 1 ? `, nhân ${h.he}` : ''}`;
 
 function viewSetup() {
   return `<div class="setup"><h1>Tính tiền Mạt chược</h1>
@@ -100,16 +88,10 @@ function formula({ hoa, he }) {
 }
 
 function viewForm(res) {
-  const full = R.countSets(draft) >= 4;
-  const row = ([k, label, hint]) => {
-    const isSet = k !== 'hoa', v = draft[k];
-    return `<div class="row"><div>${label}<small>${hint}</small></div><div class="step">
-    <button data-a="dec" data-v="${k}" aria-label="Bớt ${label}" ${v ? '' : 'disabled'}>−</button><output aria-label="${label}">${v}</output>
-    <button data-a="inc" data-v="${k}" aria-label="Thêm ${label}" ${isSet && (full || draft.thaptam) ? 'disabled' : ''}>+</button></div></div>`;
-  };
-  const pick = (k, label, x) => `<button class="pick" data-a="pick" data-v="${k}" aria-pressed="${!!draft[k]}">${label}<span>nhân ${x}</span></button>`;
-  return `<h2>Kiểu tới</h2><div class="picks">${pick('toandoi', 'Toàn đôi', 2)}${pick('cungchat', 'Cùng chất', 2)}${pick('thaptam', 'Thập tam', 5)}</div>
-  <h2>Hoa và bộ</h2>${ROWS.map(row).join('')}
+  return `<h2>Kiểu tới</h2><div class="picks">${R.HE_SO.map(x => `<button class="pick" data-a="times" data-v="${x}" aria-pressed="${draft.he === x}">x${x}</button>`).join('')}</div>
+  <p class="note hint">Bài thường thì không chọn. Chạm lần nữa để bỏ chọn.</p>
+  <div class="row flowers"><h2 id="sohoa">Số hoa</h2><div class="step"><button data-a="dec" aria-label="Bớt 1 hoa" ${draft.hoa ? '' : 'disabled'}>−</button><output aria-labelledby="sohoa">${draft.hoa}</output><button data-a="inc" aria-label="Thêm 1 hoa">+</button></div></div>
+  <div class="nums">${Array.from({ length: 10 }, (_, i) => `<button class="pick" data-a="hoa" data-v="${i}" aria-label="${i} hoa" aria-pressed="${draft.hoa === i}">${i}</button>`).join('')}</div>
   <div class="bar"><div><p>${formula(res)} = <strong>${num(res.base)}</strong> mỗi nhà<br>${draft.loser === null ? `Tự bốc: mỗi nhà thêm ${num(game.rate.them)}` : `${esc(game.names[draft.loser])} đánh ra: thêm ${num(game.rate.them)}`}</p>
   <div class="acts"><button class="plain" data-a="cancel">Hủy</button>${editing !== null ? '<button class="plain" data-a="del">Xóa ván</button>' : ''}<button class="main" data-a="save">${editing !== null ? 'Lưu ván' : 'Tính ván'}</button></div></div></div>`;
 }
@@ -176,20 +158,17 @@ const act = {
   },
   seat(v) {
     v = +v;
-    if (!draft) { draft = { winner: v, hoa: 0, chu3: 0, chu4: 0, chu4up: 0, so4: 0, so4up: 0 }; scrollTo(0, 0); }
+    if (!draft) { draft = { winner: v, hoa: 0, he: 1 }; scrollTo(0, 0); }
     else if (draft.winner === v) { if (draft.loser === undefined) act.cancel(); }
     else draft.loser = v;
   },
   self() { draft.loser = null; },
   // Khi sửa ván cũ, "Chọn lại" và "Hủy" đều bỏ thay đổi, ván cũ giữ nguyên
   cancel() { draft = null; editing = null; },
-  inc(k) { if (k === 'hoa' || (!draft.thaptam && R.countSets(draft) < 4)) draft[k]++; },
-  dec(k) { if (draft[k]) draft[k]--; },
-  pick(k) {
-    draft[k] = !draft[k];
-    if (k === 'thaptam' && draft[k]) { draft.toandoi = draft.cungchat = false; R.SETS.forEach(s => { draft[s] = 0; }); }
-    else if (draft[k]) draft.thaptam = false;
-  },
+  inc() { draft.hoa++; },
+  dec() { if (draft.hoa) draft.hoa--; },
+  hoa(v) { draft.hoa = +v; },
+  times(v) { draft.he = draft.he === +v ? 1 : +v; },
   save() {
     const i = editing;
     if (i === null) { game.hands.push(draft); game.stage = 'result'; } else game.hands[i] = draft;
@@ -237,6 +216,7 @@ $.addEventListener('input', e => {
 addEventListener('storage', e => {
   if (e.key !== KEY && e.key !== KEY_OLD) return;
   game = load(KEY); old = load(KEY_OLD) || [];
+  for (const g of [game, ...old]) if (g) g.hands = g.hands.map(R.upgrade);
   if (!game || editing !== null) { draft = null; editing = null; }
   render();
 });
