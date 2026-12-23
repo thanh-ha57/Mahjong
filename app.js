@@ -77,9 +77,9 @@ function viewTable() {
   const res = ready && R.score(draft, n, rate);
   const seat = (name, i) => {
     const w = draft && draft.winner === i, l = ready && draft.loser === i, v = ready ? res.delta[i] : total[i];
-    return `<button class="seat p${i} ${w ? 'w' : l ? 'l' : ''}" data-a="seat" data-v="${i}"><b>${esc(name)}</b><span class="sum ${tone(v)}">${sign(v)}</span>${w || l ? `<span class="tag">${w ? 'ù' : 'đánh ra'}</span>` : ''}</button>`;
+    return `<button class="seat p${i} ${w ? 'w' : l ? 'l' : ''}" data-a="seat" data-v="${i}"><b>${esc(name)}</b><span class="sum ${tone(v)}">${sign(v)}</span>${w || l ? `<span class="tag">${w ? 'tới' : 'đánh ra'}</span>` : ''}</button>`;
   };
-  const mid = !draft ? 'Ai ù?<br>Chạm vào tên'
+  const mid = !draft ? 'Ai tới?<br>Chạm vào tên'
     : !ready ? 'Ai đánh ra? <button data-a="self">Tự bốc</button>'
     : `${draft.loser === null ? 'Tự bốc' : 'Tiền ván này'} <button class="again" data-a="cancel">Chọn lại</button>`;
   const title = editing !== null ? `Sửa ván ${editing + 1}` : `Ván ${hands.length + 1}`;
@@ -100,9 +100,9 @@ function viewForm(res) {
     <button data-a="inc" data-v="${k}" aria-label="Thêm ${label}" ${isSet && (full || draft.thaptam) ? 'disabled' : ''}>+</button></div></div>`;
   };
   const pick = (k, label, x) => `<button class="pick" data-a="pick" data-v="${k}" aria-pressed="${!!draft[k]}">${label}<span>nhân ${x}</span></button>`;
-  return `<h2>Kiểu ù</h2><div class="picks">${pick('toandoi', 'Toàn đôi', 2)}${pick('cungchat', 'Cùng chất', 2)}${pick('thaptam', 'Thập tam', 5)}</div>
+  return `<h2>Kiểu tới</h2><div class="picks">${pick('toandoi', 'Toàn đôi', 2)}${pick('cungchat', 'Cùng chất', 2)}${pick('thaptam', 'Thập tam', 5)}</div>
   <h2>Hoa và bộ</h2>${ROWS.map(row).join('')}
-  <div class="bar"><div><p>${res.hoa ? `${res.hoa} hoa × ${num(game.rate.hoa)}` : `Ù 0 hoa: ${num(game.rate.hoa)}`}${res.he > 1 ? ` × ${res.he}` : ''} = <strong>${num(res.base)}</strong> mỗi nhà<br>${draft.loser === null ? `Tự bốc: mỗi nhà thêm ${num(game.rate.them)}` : `${esc(game.names[draft.loser])} đánh ra: thêm ${num(game.rate.them)}`}</p>
+  <div class="bar"><div><p>${res.hoa ? `${res.hoa} hoa × ${num(game.rate.hoa)}` : `Tới 0 hoa: ${num(game.rate.hoa)}`}${res.he > 1 ? ` × ${res.he}` : ''} = <strong>${num(res.base)}</strong> mỗi nhà<br>${draft.loser === null ? `Tự bốc: mỗi nhà thêm ${num(game.rate.them)}` : `${esc(game.names[draft.loser])} đánh ra: thêm ${num(game.rate.them)}`}</p>
   <div class="acts"><button class="plain" data-a="cancel">Hủy</button>${editing !== null ? '<button class="plain" data-a="del">Xóa ván</button>' : ''}<button class="main" data-a="save">${editing !== null ? 'Lưu ván' : 'Tính ván'}</button></div></div></div>`;
 }
 
@@ -114,7 +114,7 @@ function viewResult() {
   const { names, hands, rate } = game, k = hands.length, h = hands[k - 1];
   const last = R.score(h, names.length, rate).delta, total = R.totals(hands, names.length, rate);
   return `<h1>Kết quả ván ${k}</h1><p class="note">Đơn vị: nghìn đồng</p>${saveWarning()}
-  <p class="told">${esc(names[h.winner])} ù, ${h.loser === null ? 'tự bốc' : `${esc(names[h.loser])} đánh ra`}<span class="note">${describe(h)}</span></p>
+  <p class="told">${esc(names[h.winner])} tới, ${h.loser === null ? 'tự bốc' : `${esc(names[h.loser])} đánh ra`}<span class="note">${describe(h)}</span></p>
   <table><thead><tr><th scope="col">Người chơi</th><th scope="col">Ván ${k}</th><th scope="col">Cộng dồn</th></tr></thead>
   <tbody>${names.map((s, i) => `<tr><th scope="row">${esc(s)}</th>${cell(last[i])}${cell(total[i])}</tr>`).join('')}</tbody>
   <tfoot><tr><th scope="row">Tổng ${names.length} người</th>${cell(sum(last))}${cell(sum(total))}</tr></tfoot></table>

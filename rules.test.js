@@ -8,7 +8,7 @@ eq(d({ hoa: 2, chu3: 2, toandoi: true, loser: 1 }), [75000, -27000, -24000, -240
 eq(d({ hoa: 2, chu3: 2, toandoi: true }), [81000, -27000, -27000, -27000]);
 // Từng loại bộ
 for (const [k, v] of [['hoa', 1], ['chu3', 1], ['chu4', 2], ['chu4up', 3], ['so4', 1], ['so4up', 2]]) eq(R.countHoa({ [k]: 1 }), v);
-// Ù 0 hoa
+// Tới 0 hoa
 eq(d({ loser: 2 }), [12000, -3000, -6000, -3000]);
 eq(d({ cungchat: true, loser: 1 }, 3), [15000, -9000, -6000]);
 eq(d({ thaptam: true, loser: 1 }), [48000, -18000, -15000, -15000]);
