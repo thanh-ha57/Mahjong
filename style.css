@@ -55,7 +55,16 @@ thead th{color:var(--soft);font-size:15px}
 th,td{padding:9px 0;border-bottom:1px solid var(--line)}td{font-weight:700}
 tfoot th,tfoot td{font-weight:750;border-top:2px solid var(--deep);border-bottom:0}
 
-/* Chốt tiền, lịch sử */
+.told{font-weight:650;font-size:18px;margin:18px 0 10px}.told .note{display:block;font-weight:400}
+.big{margin-top:16px;font-size:20px}
+.grid{table-layout:fixed;font-size:15px}.grid th:first-child{width:46px}
+.grid th,.grid td{padding:3px 0 3px 4px}.grid th:first-child{padding-left:0}
+.grid thead th,.grid tfoot th,.grid tfoot td{padding-top:9px;padding-bottom:9px}
+.grid thead th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid .plain{min-width:44px;padding:0;text-align:left}
+.second{flex:1;background:#fff;border:1.5px solid var(--deep);border-radius:8px;min-height:52px;padding:0 10px;font-weight:700;font-size:17px}
+
+/* Ai trả ai, cuộc chơi trước */
 .list{list-style:none;padding:0}
 .list li{border-bottom:1px solid var(--line);padding:12px 0}
 .pay{display:flex;justify-content:space-between;gap:12px;font-size:17px}
@@ -70,6 +79,6 @@ input{display:block;width:100%;min-height:50px;margin-top:4px;padding:0 12px;bor
 .count{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}.count .pick{min-height:50px}
 .setup .main{width:100%;margin-top:24px}
 .error{color:var(--red);font-weight:600;margin-top:12px}
-#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:8px 16px;display:none;align-items:center;gap:8px;z-index:3;width:max-content;max-width:92vw}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:8px 16px;display:none;align-items:center;gap:8px;z-index:3;width:max-content;max-width:92vw}
 #toast.on{display:flex}#toast .plain{color:#fff}
 @media (prefers-reduced-motion:reduce){.seat{transition:none}}
