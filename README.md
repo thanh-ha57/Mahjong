@@ -6,6 +6,11 @@ Trang ghi điểm và chia tiền Mạt chược cho bàn 3 hoặc 4 người.
 - `rules.test.js`: kiểm tra luật, chạy bằng `node rules.test.js`.
 - `app.js`, `style.css`, `index.html`: giao diện.
 
+- `store.js`: nơi lưu điểm, trên máy hoặc trên kho chung của nhóm.
+- `config.js`: địa chỉ kho chung (Firebase Realtime Database).
+- `database.rules.json`: quy tắc bảo mật, dán vào tab Rules của Realtime Database.
+- `vendor/firebase.js`: thư viện Firebase (app và database) đã đóng gói.
+
 Tiền hiện và nhập theo đơn vị nghìn đồng, trong code lưu bằng đồng.
 
-Bản hiện tại lưu điểm trên máy của người ghi, chưa có phần cả bàn cùng xem.
+Chưa tạo nhóm thì điểm chỉ nằm trên máy. Tạo nhóm thì ai có link nhóm đều xem, nhập, sửa và xóa được, nên không đăng link nhóm lên đây.

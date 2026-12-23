@@ -1,0 +1,31 @@
+{
+  "rules": {
+    "nhom": {
+      "$nhom": {
+        ".read": "$nhom.length >= 22 && $nhom.length <= 40",
+        "cuoc": {
+          "$cuoc": {
+            ".write": "$nhom.length >= 22 && $nhom.length <= 40",
+            ".validate": "newData.hasChildren(['names', 'rate', 'createdAt'])",
+            "names": { "$i": { ".validate": "newData.isString() && newData.val().length <= 20" } },
+            "rate": { "$k": { ".validate": "newData.isNumber() && newData.val() >= 0" } },
+            "createdAt": { ".validate": "newData.isNumber()" },
+            "savedAt": { ".validate": "newData.isNumber()" },
+            "hands": {
+              "$van": {
+                ".validate": "newData.hasChildren(['winner', 'loser', 'hoa', 'he'])",
+                "winner": { ".validate": "newData.isNumber()" },
+                "loser": { ".validate": "newData.isNumber()" },
+                "hoa": { ".validate": "newData.isNumber()" },
+                "he": { ".validate": "newData.isNumber()" },
+                "cung": { "$i": { ".validate": "newData.isNumber()" } },
+                "$khac": { ".validate": false }
+              }
+            },
+            "$khac": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}

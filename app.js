@@ -1,4 +1,4 @@
-const R = Rules, KEY = 'mat-chuoc-v1', KEY_DRAFT = 'mat-chuoc-dang-nhap', KEY_OLD = 'mat-chuoc-ban-cu', $ = document.getElementById('app'), toastEl = document.getElementById('toast');
+const R = Rules, K_MAY = 'mc2-may', K_NHAP = 'mc2-nhap', $ = document.getElementById('app'), toastEl = document.getElementById('toast');
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // Tiền lưu bằng đồng, hiện và nhập bằng nghìn đồng
 const num = n => (Math.abs(n) / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 3 });
@@ -6,59 +6,80 @@ const toDong = s => Math.round(parseFloat(String(s).trim().replace(',', '.')) * 
 const sign = n => (n > 0 ? '+' : n < 0 ? '−' : '') + num(n);
 const tone = n => n > 0 ? 'win' : n < 0 ? 'lose' : '';
 
-let game = load(KEY), old = load(KEY_OLD) || [], { draft = null, editing = null } = (game && load(KEY_DRAFT)) || {};
-draft = R.upgrade(draft);
-for (const g of [game, ...old]) if (g) g.hands = g.hands.map(R.upgrade);
-let saveFailed = false, toastTimer;
-// Cuộc đang chơi dở chuyển sang luật có tiền tới; các cuộc đã cất giữ nguyên
-if (game && game.rate.toi === undefined && !game.reopened) { game.rate.toi = 6000; store(KEY, game); }
+// Riêng của từng máy: đang mở cuộc nào, ở màn hình nào, đang nhập dở gì
+let page = 'game', cur = null, stage = 'play', game = null;
+let draft = null, editing = null; // editing: mã ván đang sửa, null là ván mới
+let asking = null, toastTimer, lastHtml;
 let setup = { n: 4, names: ['', '', '', ''], toi: '6', hoa: '3', them: '3', error: '' };
 
-function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
-function store(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); saveFailed = false; } catch { saveFailed = true; }
-}
-function save() {
-  if (game) game.savedAt = Date.now();
-  store(KEY, game); store(KEY_OLD, old);
-}
+const load = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+const store = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Store đã báo khi không lưu được */ } };
 const when = t => t ? new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
-function toast(msg, undo) {
+function toast(msg, undo, ms = undo ? 7000 : 2500) {
   clearTimeout(toastTimer);
   toastEl.innerHTML = `<span>${esc(msg)}</span>`;
   if (undo) {
     const b = document.createElement('button');
     b.className = 'plain'; b.textContent = 'Hoàn tác';
-    b.onclick = () => { toastEl.className = ''; undo(); };
+    b.onclick = () => { toastEl.className = ''; undo(); render(); };
     toastEl.append(b);
   }
   toastEl.className = 'on';
-  toastTimer = setTimeout(() => { toastEl.className = ''; }, undo ? 7000 : 2500);
+  toastTimer = setTimeout(() => { toastEl.className = ''; }, ms);
 }
 
 const describe = h => `${h.hoa} hoa${h.he > 1 ? `, nhân ${h.he}` : ''}`;
 
 function viewSetup() {
-  return `<div class="setup"><h1>Tính tiền Mạt chược</h1>
+  const back = Store.group || Store.list().length;
+  return `${back ? nav() : ''}<div class="setup"><h1>${back ? 'Cuộc chơi mới' : 'Tính tiền Mạt chược'}</h1>
   <div class="count" role="group" aria-label="Số người chơi">${[3, 4].map(n => `<button class="pick" data-a="count" data-v="${n}" aria-pressed="${setup.n === n}">${n} người</button>`).join('')}</div>
   ${setup.names.slice(0, setup.n).map((v, i) => `<label>Người chơi ${i + 1}<input data-name="${i}" maxlength="16" autocomplete="off" value="${esc(v)}"></label>`).join('')}
   <h2>Mức tiền (nghìn đồng)</h2>
   ${[['toi', 'Tiền tới', 'Mỗi nhà trả người tới'], ['hoa', 'Mỗi hoa', 'Mỗi nhà trả thêm cho từng hoa'], ['them', 'Đánh ra hoặc tự bốc', 'Người đánh ra trả thêm. Tự bốc thì mỗi nhà trả thêm']].map(([k, label, hint]) => `<label class="row rate"><span>${label}<small>${hint}</small></span><input data-rate="${k}" inputmode="decimal" value="${esc(setup[k])}"></label>`).join('')}
   ${setup.error ? `<p class="error" role="alert">${esc(setup.error)}</p>` : ''}
-  <button class="main" data-a="start">Bắt đầu chơi</button></div>${viewOld()}`;
+  <button class="main" data-a="start">Bắt đầu chơi</button></div>${back ? '' : viewGroup()}`;
 }
 
-function viewOld() {
-  if (!old.length) return '';
-  return `<h2>Các cuộc chơi trước</h2><ul class="list">${old.map((g, i) => {
-    const t = R.totals(g.hands, g.names.length, g.rate);
+function syncText() {
+  const n = Store.waiting();
+  return {
+    rieng: 'Chỉ lưu trên máy này',
+    noi: 'Đang nối với nhóm…',
+    xong: n ? 'Đang lưu lên nhóm…' : 'Đã lưu chung với nhóm',
+    mat: n ? `Mất mạng, còn ${n} thay đổi chờ gửi` : 'Mất mạng, đang hiện điểm đã lưu',
+    khoa: 'Kho chung chưa mở, điểm tạm giữ trên máy này',
+  }[Store.status];
+}
+const nav = () => `<div class="nav"><button class="plain" data-a="home">Các cuộc chơi</button><span class="note">${syncText()}</span></div>`;
+
+function viewGroup() {
+  if (!Store.group) return `<h2>Dùng chung với nhóm</h2>
+  <p class="note">Điểm đang chỉ lưu trên máy này. Tạo nhóm để mọi người cùng xem và nhập trên một bảng điểm. Chỉ một người tạo, rồi gửi link cho cả nhóm.</p>
+  <button class="second wide" data-a="group">Tạo nhóm dùng chung</button>`;
+  const n = Store.unsent();
+  return `<h2>Nhóm dùng chung</h2>
+  <p class="note">Ai có link đều xem, nhập, sửa và xóa được. Chỉ gửi cho người trong nhóm.</p>
+  <button class="second wide" data-a="share">Gửi link nhóm</button>
+  ${n ? `<p class="note hint">Máy này có ${n} cuộc chơi riêng chưa đưa lên nhóm.</p><button class="plain" data-a="sendown" style="padding-left:0">Đưa lên nhóm</button>` : ''}`;
+}
+
+function viewHome() {
+  const games = Store.list();
+  const items = games.map(g => {
+    const t = R.totals(g.hands, g.names.length, g.rate), id = esc(g.id);
     return `<li><div class="hand-top"><span>${g.hands.length} ván</span><span>${when(g.savedAt)}</span></div>
     <p class="note">${g.names.map((s, j) => `${esc(s)} ${sign(t[j])}`).join(', ')}</p>
-    <button class="plain" data-a="resume" data-v="${i}">Mở lại</button><button class="plain" data-a="drop" data-v="${i}">Xóa</button></li>`;
-  }).reverse().join('')}</ul><p class="note">Đơn vị: nghìn đồng</p>`;
+    <button class="plain" data-a="open" data-v="${id}">Mở</button><button class="plain" data-a="drop" data-v="${id}">${asking === g.id ? `Chạm lần nữa để xóa${Store.group ? ' cho cả nhóm' : ''}` : 'Xóa'}</button></li>`;
+  }).join('');
+  return `<h1>Các cuộc chơi</h1><p class="note">Đơn vị: nghìn đồng. ${syncText()}</p>${saveWarning()}
+  ${Store.status === 'khoa' ? '<p class="error" role="alert">Kho chung từ chối kết nối. Kiểm tra phần Rules trong Firebase rồi tải lại trang.</p>' : ''}
+  <button class="main wide" data-a="setup">Cuộc chơi mới</button>
+  ${items ? `<ul class="list">${items}</ul>` : `<p class="note hint">${Store.status === 'noi' ? 'Đang lấy điểm của nhóm…' : 'Nhóm chưa có cuộc chơi nào.'}</p>`}
+  ${viewGroup()}`;
 }
 
-const saveWarning = () => saveFailed ? '<p class="error" role="alert">Trình duyệt này không lưu được điểm. Đừng đóng trang; hãy chép kết quả trước.</p>' : '';
+const saveWarning = () => Store.failed ? '<p class="error" role="alert">Trình duyệt này không lưu được điểm. Đừng đóng trang; hãy chép kết quả trước.</p>' : '';
 
 function viewTable() {
   const { names, hands, rate } = game, n = names.length;
@@ -72,15 +93,16 @@ function viewTable() {
   const mid = !draft ? 'Ai tới?<br>Chạm vào tên'
     : !ready ? 'Ai đánh ra? <button data-a="self">Tự bốc</button>'
     : `${draft.loser === null ? 'Tự bốc' : 'Tiền ván này'} <button class="again" data-a="cancel">Chọn lại</button>`;
-  const title = editing !== null ? `Sửa ván ${editing + 1}` : `Ván ${hands.length + 1}`;
+  const title = editing !== null ? `Sửa ván ${at(editing) + 1}` : `Ván ${hands.length + 1}`;
   const other = hands.length
     ? '<button class="plain" data-a="finish" style="padding-left:0">Kết thúc, xem tổng</button>'
-    : '<button class="plain" data-a="newgame" style="padding-left:0">Đổi người chơi</button>';
-  return `<h1>${title}</h1><p class="note">Đơn vị: nghìn đồng${hands.length || draft ? '' : `. ${rate.toi === undefined ? '' : `Tiền tới ${num(rate.toi)}, `}mỗi hoa ${num(rate.hoa)}`}</p>${saveWarning()}
+    : '<button class="plain" data-a="change" style="padding-left:0">Đổi người chơi</button>';
+  return `${draft ? '' : nav()}<h1>${title}</h1><p class="note">Đơn vị: nghìn đồng${hands.length || draft ? '' : `. ${rate.toi === undefined ? '' : `Tiền tới ${num(rate.toi)}, `}mỗi hoa ${num(rate.hoa)}`}</p>${saveWarning()}
   <div class="felt ${n === 3 ? 'three' : ''}">${names.map(seat).join('')}<div class="mid">${mid}</div></div>
   ${ready ? viewForm(res) : draft ? '' : `<div class="end">${other}</div>`}`;
 }
 
+const at = key => game.hands.findIndex(h => h.key === key);
 const cungOf = h => h.cung || [];
 
 function formula({ hoa, he }) {
@@ -108,12 +130,12 @@ const cell = v => `<td class="${tone(v)}">${sign(v)}</td>`;
 function viewResult() {
   const { names, hands, rate } = game, k = hands.length, h = hands[k - 1];
   const last = R.score(h, names.length, rate).delta, total = R.totals(hands, names.length, rate);
-  return `<h1>Kết quả ván ${k}</h1><p class="note">Đơn vị: nghìn đồng</p>${saveWarning()}
+  return `${nav()}<h1>Kết quả ván ${k}</h1><p class="note">Đơn vị: nghìn đồng</p>${saveWarning()}
   <p class="told">${esc(names[h.winner])} tới, ${h.loser === null ? 'tự bốc' : `${esc(names[h.loser])} đánh ra`}<span class="note">${describe(h)}</span>${cungOf(h).length ? `<span class="note">${cungOf(h).map(i => esc(names[i])).join(' và ')} tới cùng, không ăn không mất</span>` : ''}</p>
   <table><thead><tr><th scope="col">Người chơi</th><th scope="col">Ván ${k}</th><th scope="col">Cộng dồn</th></tr></thead>
   <tbody>${names.map((s, i) => `<tr><th scope="row">${esc(s)}</th>${cell(last[i])}${cell(total[i])}</tr>`).join('')}</tbody>
   <tfoot><tr><th scope="row">Tổng ${names.length} người</th>${cell(sum(last))}${cell(sum(total))}</tr></tfoot></table>
-  <button class="plain" data-a="edit" data-v="${k - 1}" style="padding-left:0;margin-top:8px">Sửa ván ${k}</button>
+  <button class="plain" data-a="edit" data-v="${esc(h.key)}" style="padding-left:0;margin-top:8px">Sửa ván ${k}</button>
   <div class="bar"><div class="acts"><button class="second" data-a="finish">Kết thúc</button><button class="main" data-a="next">Ván tiếp</button></div></div>`;
 }
 
@@ -121,22 +143,29 @@ function viewResult() {
 function viewFinal() {
   const { names, hands, rate } = game, n = names.length, total = R.totals(hands, n, rate);
   const order = names.map((_, i) => i).sort((a, b) => total[b] - total[a]);
-  return `<h1>Tổng kết ${hands.length} ván</h1><p class="note">Đơn vị: nghìn đồng</p>${saveWarning()}
+  return `${nav()}<h1>Tổng kết ${hands.length} ván</h1><p class="note">Đơn vị: nghìn đồng</p>${saveWarning()}
   <table class="big"><thead><tr><th scope="col">Người chơi</th><th scope="col">Tổng điểm</th></tr></thead>
   <tbody>${order.map(i => `<tr><th scope="row">${esc(names[i])}</th>${cell(total[i])}</tr>`).join('')}</tbody>
   <tfoot><tr><th scope="row">Tổng ${n} người</th>${cell(sum(total))}</tr></tfoot></table>
   <button class="plain" data-a="copy" style="padding-left:0">Chép kết quả</button>
   <h2>Điểm từng ván</h2><p class="note">Chạm vào số ván để sửa hoặc xóa.</p>
   <table class="grid"><thead><tr><th scope="col">Ván</th>${names.map(s => `<th scope="col">${esc(s)}</th>`).join('')}</tr></thead>
-  <tbody>${hands.map((h, i) => `<tr><th scope="row"><button class="plain" data-a="edit" data-v="${i}" aria-label="Sửa ván ${i + 1}">${i + 1}</button></th>${R.score(h, n, rate).delta.map(cell).join('')}</tr>`).join('')}</tbody>
+  <tbody>${hands.map((h, i) => `<tr><th scope="row"><button class="plain" data-a="edit" data-v="${esc(h.key)}" aria-label="Sửa ván ${i + 1}">${i + 1}</button></th>${R.score(h, n, rate).delta.map(cell).join('')}</tr>`).join('')}</tbody>
   <tfoot><tr><th scope="row">Tổng</th>${total.map(cell).join('')}</tr></tfoot></table>
-  <div class="bar"><div class="acts"><button class="second" data-a="next">Chơi tiếp ván ${hands.length + 1}</button><button class="main" data-a="newgame">Cuộc chơi mới</button></div></div>`;
+  <div class="bar"><div class="acts"><button class="second" data-a="next">Chơi tiếp ván ${hands.length + 1}</button><button class="main" data-a="setup">Cuộc chơi mới</button></div></div>`;
 }
 
 function render() {
-  store(KEY_DRAFT, draft ? { draft, editing } : null); // khóa máy giữa chừng vẫn nhập tiếp được
-  const view = !game ? viewSetup : draft || !game.hands.length ? viewTable : { result: viewResult, final: viewFinal }[game.stage] || viewTable;
-  $.innerHTML = view();
+  game = cur && Store.get(cur);
+  if (!game || (editing !== null && at(editing) < 0)) { draft = null; editing = null; }
+  store(K_MAY, { cur, stage });
+  store(K_NHAP, draft ? { cur, draft, editing } : null); // khóa máy giữa chừng vẫn nhập tiếp được
+  const some = Store.group || Store.list().length;
+  const view = page === 'setup' || !some ? viewSetup : page === 'home' || !game ? viewHome
+    : draft || !game.hands.length ? viewTable : { result: viewResult, final: viewFinal }[stage] || viewTable;
+  const html = view();
+  if (html === lastHtml) return;
+  lastHtml = $.innerHTML = html;
   $.className = $.querySelector('.bar') ? 'entering' : '';
 }
 
@@ -156,12 +185,12 @@ const act = {
     if (new Set(names.map(s => s.toLowerCase())).size < names.length) { setup.error = 'Có hai người trùng tên. Hãy đổi một tên.'; return; }
     if (!Object.values(rate).every(v => v >= 0)) { setup.error = 'Nhập đủ ba mức tiền, ghi 0 nếu không có.'; return; }
     if (Math.max(...Object.values(rate)) >= 1e6) { setup.error = 'Đơn vị là nghìn đồng: nhập 3 nếu là 3.000 đồng.'; return; }
-    setup.error = ''; game = { names, rate, hands: [], stage: 'play' }; save(); scrollTo(0, 0);
+    setup.error = ''; cur = Store.create({ names, rate }); stage = 'play'; page = 'game'; scrollTo(0, 0);
     navigator.storage?.persist?.(); // xin trình duyệt đừng tự dọn điểm
   },
   seat(v) {
     v = +v;
-    if (!draft) { draft = { winner: v, hoa: 0, he: 1 }; scrollTo(0, 0); }
+    if (!draft) { draft = { winner: v, hoa: 0, he: 1, base: game.hands.length }; scrollTo(0, 0); }
     else if (draft.winner === v) { if (draft.loser === undefined) act.cancel(); }
     else { draft.loser = v; draft.cung = cungOf(draft).filter(i => i !== v); }
   },
@@ -174,33 +203,53 @@ const act = {
   hoa(v) { draft.hoa = +v; },
   times(v) { draft.he = draft.he === +v ? 1 : +v; },
   save() {
-    const i = editing;
-    if (i === null) { game.hands.push(draft); game.stage = 'result'; } else game.hands[i] = draft;
-    draft = null; editing = null; save(); scrollTo(0, 0);
-    if (i !== null && !saveFailed) toast(`Đã lưu ván ${i + 1}`);
+    const { base, key: _, ...hand } = draft, n = game.hands.length, isNew = editing === null;
+    if (isNew && n !== base) { // người khác vừa lưu ván trong lúc máy này đang nhập
+      draft.base = n;
+      toast(`Có người vừa lưu ván trong lúc bạn nhập. Nếu đây là ván khác, bấm Tính ván lần nữa.`, null, 7000);
+      return;
+    }
+    const k = isNew ? n : at(editing);
+    Store.saveHand(cur, isNew ? Store.newKey(n && game.hands[n - 1].key) : editing, hand);
+    if (isNew) stage = 'result';
+    draft = null; editing = null; scrollTo(0, 0);
+    if (!isNew && !Store.failed) toast(`Đã lưu ván ${k + 1}`);
   },
-  edit(i) { editing = +i; draft = { ...game.hands[i] }; scrollTo(0, 0); },
+  edit(key) { editing = key; draft = { ...game.hands[at(key)] }; scrollTo(0, 0); },
   del() {
-    const at = editing, g = game, [h] = g.hands.splice(at, 1);
-    draft = null; editing = null; save(); scrollTo(0, 0);
-    toast(`Đã xóa ván ${at + 1}`, () => { if (game !== g) return; draft = null; editing = null; g.hands.splice(at, 0, h); save(); render(); });
+    const id = cur, key = editing, k = at(key), hand = game.hands[k];
+    Store.saveHand(id, key, null);
+    draft = null; editing = null; scrollTo(0, 0);
+    toast(`Đã xóa ván ${k + 1}`, () => Store.saveHand(id, key, hand));
   },
-  next() { game.stage = 'play'; save(); scrollTo(0, 0); },
-  finish() { game.stage = 'final'; save(); scrollTo(0, 0); },
+  next() { stage = 'play'; scrollTo(0, 0); },
+  finish() { stage = 'final'; scrollTo(0, 0); },
   async copy() {
     const t = R.totals(game.hands, game.names.length, game.rate);
     const text = [`Mạt chược, ${game.hands.length} ván (đơn vị: nghìn đồng)`, ...game.names.map((s, i) => `${s}: ${sign(t[i])}`)].join('\n');
     toast(await copyText(text) ? 'Đã chép kết quả' : 'Trình duyệt không cho chép. Hãy chụp màn hình.');
   },
-  newgame() {
-    if (game.hands.length) old.push(game);
-    setup = { n: game.names.length, names: [...game.names, '', '', '', ''].slice(0, 4), toi: num(game.rate.toi ?? 6000), hoa: num(game.rate.hoa), them: num(game.rate.them), error: '' };
-    game = null; save(); scrollTo(0, 0);
+  setup() {
+    const g = game || Store.list()[0];
+    if (g) setup = { n: g.names.length, names: [...g.names, '', ''].slice(0, 4), toi: num(g.rate.toi ?? 6000), hoa: num(g.rate.hoa), them: num(g.rate.them), error: '' };
+    page = 'setup'; scrollTo(0, 0);
   },
-  resume(i) { [game] = old.splice(+i, 1); game.stage = 'final'; game.reopened = true; save(); scrollTo(0, 0); },
-  drop(i) {
-    const [g] = old.splice(+i, 1); save();
-    toast('Đã xóa cuộc chơi', () => { old.splice(+i, 0, g); save(); render(); });
+  change() { const id = cur; act.setup(); cur = null; Store.remove(id); },
+  home() { page = 'home'; asking = null; scrollTo(0, 0); },
+  open(id) { cur = id; stage = 'final'; page = 'game'; draft = null; editing = null; scrollTo(0, 0); },
+  drop(id) {
+    if (asking !== id) { asking = id; return; }
+    asking = null;
+    toast('Đã xóa cuộc chơi', Store.remove(id));
+  },
+  group() { Store.createGroup(); page = 'home'; scrollTo(0, 0); },
+  sendown() { Store.sendOwn(); },
+  async share() {
+    const url = Store.link();
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+      try { await navigator.share({ title: 'Tính tiền Mạt chược', url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    toast(await copyText(url) ? 'Đã chép link nhóm. Dán vào nhóm chat để gửi.' : `Hãy chép link này: ${url}`, null, 7000);
   },
 };
 
@@ -216,12 +265,13 @@ $.addEventListener('input', e => {
   if (name !== undefined) setup.names[name] = e.target.value;
   if (rate) setup[rate] = e.target.value;
 });
-// Mở hai tab cùng lúc: tab kia lưu ván thì tab này lấy điểm mới, tránh ghi đè
-addEventListener('storage', e => {
-  if (e.key !== KEY && e.key !== KEY_OLD) return;
-  game = load(KEY); old = load(KEY_OLD) || [];
-  for (const g of [game, ...old]) if (g) g.hands = g.hands.map(R.upgrade);
-  if (!game || editing !== null) { draft = null; editing = null; }
-  render();
-});
+
+// Điểm mới từ người khác. Đang gõ tên thì không vẽ lại, tránh mất chữ.
+Store.onChange = () => { if (!$.contains(document.activeElement) || document.activeElement.tagName !== 'INPUT') render(); };
+Store.onRefused = () => toast('Không lưu được: cuộc chơi này đã bị xóa khỏi nhóm.', null, 7000);
+
+const migrated = Store.start(), may = load(K_MAY) || {}, nhap = load(K_NHAP);
+cur = migrated ? migrated.id : may.cur || null;
+stage = (migrated ? migrated.stage : may.stage) || 'play';
+if (nhap && nhap.cur === cur) ({ draft, editing } = nhap);
 render();
